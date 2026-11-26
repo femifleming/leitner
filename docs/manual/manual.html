@@ -64,7 +64,7 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <p>Channels out: <b>16</b> at 3rd order (the default), <b>25</b> at 4th, <b>36</b> at 5th, <b>49</b> at 6th and <b>64</b> at 7th.</p>
 <div class="box">Version 0.5 is the same instrument in a new look: the look of the faltung plug-ins, on Leitner's own cream paper. Nothing it does has changed. Sessions, presets and automation made with 0.4 open as they were.</div>
 <h2 style="margin-top:8mm">2. Installing it, and routing it to a decoder</h2>
-<p><b>macOS:</b> copy <b>Leitner.vst3</b> to <i>~/Library/Audio/Plug-Ins/VST3</i> and <b>Leitner.component</b> (Audio Unit) to <i>~/Library/Audio/Plug-Ins/Components</i>, or install all of it with Homebrew: <i>brew install --cask femifleming/tap/leitner</i>. <b>Windows:</b> copy <b>Leitner.vst3</b> to <i>C:\Program Files\Common Files\VST3</i>. <b>Linux:</b> copy <b>Leitner.vst3</b> to <i>~/.vst3</i> and <b>Leitner.lv2</b> to <i>~/.lv2</i>. Then rescan plug-ins in your DAW; it appears under <b>FreakiePie</b>. (Building it yourself on macOS or Windows puts the plug-ins in place for you.)</p>
+<p><b>macOS:</b> copy <b>Leitner.vst3</b> to <i>~/Library/Audio/Plug-Ins/VST3</i> and <b>Leitner.component</b> (Audio Unit) to <i>~/Library/Audio/Plug-Ins/Components</i>, or install all of it with Homebrew: <i>brew install --cask femifleming/tap/leitner</i>. <b>Windows:</b> copy <b>Leitner.vst3</b> to <i>C:\Program Files\Common Files\VST3</i>. <b>Linux:</b> copy <b>Leitner.vst3</b> to <i>~/.vst3</i> and <b>Leitner.lv2</b> to <i>~/.lv2</i>. Then rescan plug-ins in your DAW; it appears under <b>Leitner</b>. (Building it yourself on macOS or Windows puts the plug-ins in place for you.)</p>
 <ol>
 <li>Put Leitner on a track and give the track as many channels as the order needs. In REAPER: the track's <b>Route</b> button, <i>Track channels</i>: 16 for 3rd order, 36 for 5th, 64 for 7th.</li>
 <li>Set the same order in Leitner: <b>order</b>, at the right-hand end of the line under the strips.</li>
@@ -278,9 +278,9 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <h3>Yours</h3>
 <p><b>save this as a preset...</b>, at the foot of the list, keeps the space as it is now in a file with the name you give it. Your presets then appear in the list under <i>yours</i>. <b>show the presets folder</b> opens the folder: they are ordinary files ending in <i>.leitner</i>, so you can copy them to another computer, rename them or delete them there.</p>
 <table>
-<tr><td>macOS</td><td>~/Library/Application Support/FreakiePie/Leitner/Presets</td></tr>
-<tr><td>Windows</td><td>%APPDATA%\FreakiePie\Leitner\Presets</td></tr>
-<tr><td>Linux</td><td>~/.config/FreakiePie/Leitner/Presets</td></tr>
+<tr><td>macOS</td><td>~/Library/Application Support/Leitner/Presets</td></tr>
+<tr><td>Windows</td><td>%APPDATA%\Leitner\Presets</td></tr>
+<tr><td>Linux</td><td>~/.config/Leitner/Presets</td></tr>
 </table>
 <p>A preset remembers the Ambisonic order it was saved with. Everything is also saved with your DAW session as usual, whether or not you make a preset of it, and your DAW's own presets keep every control too. Sessions and presets from Leitner 0.2 to 0.4 open with their space; the effects 0.2 had are no longer part of Leitner.</p>
 </section>

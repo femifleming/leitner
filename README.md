@@ -80,7 +80,7 @@ Every parameter is a row: drag it (shift for fine steps, or the mouse wheel), do
 
 ## Programs and your own presets
 
-The programs are at the top left, `< name >`: the arrows step, a click on the name lists eighteen spaces, eleven after Leitner and seven after Xenakis (among them **Persephassa**, six points round you, and **Nomos Gamma**, a scattered cloud that wanders). They leave the Ambisonic order alone. In that list, **save this as a preset...** writes the space to a `.leitner` file in your presets folder (`~/Library/Application Support/FreakiePie/Leitner/Presets` on macOS, `%APPDATA%\FreakiePie\Leitner\Presets` on Windows, `~/.config/FreakiePie/Leitner/Presets` on Linux), and **a random patch** (top right) makes a new space. A new Leitner always opens the same way: every control where it starts, on the first program, nothing by chance.
+The programs are at the top left, `< name >`: the arrows step, a click on the name lists eighteen spaces, eleven after Leitner and seven after Xenakis (among them **Persephassa**, six points round you, and **Nomos Gamma**, a scattered cloud that wanders). They leave the Ambisonic order alone. In that list, **save this as a preset...** writes the space to a `.leitner` file in your presets folder (`~/Library/Application Support/Leitner/Presets` on macOS, `%APPDATA%\Leitner\Presets` on Windows, `~/.config/Leitner/Presets` on Linux), and **a random patch** (top right) makes a new space. A new Leitner always opens the same way: every control where it starts, on the first program, nothing by chance.
 
 ## The figures, and where they come from
 

@@ -31,9 +31,9 @@ endif()
 
 juce_add_plugin(Leitner
     VERSION 0.5.0
-    COMPANY_NAME "FreakiePie"
+    COMPANY_NAME "Leitner"
     COMPANY_WEBSITE "https://github.com/femifleming/Leitner"
-    BUNDLE_ID "com.freakiepie.leitner"
+    BUNDLE_ID "com.leitner.leitner"
     PLUGIN_MANUFACTURER_CODE Frkp
     PLUGIN_CODE Ltnr
     FORMATS ${LT_FORMATS}

@@ -327,7 +327,7 @@ File LeitnerProcessor::userPresetFolder() const
    #else
     const auto base = File::getSpecialLocation (File::userApplicationDataDirectory);   // AppData\Roaming on Windows, ~/.config on Linux
    #endif
-    return base.getChildFile ("FreakiePie").getChildFile ("Leitner").getChildFile ("Presets");
+    return base.getChildFile ("Leitner").getChildFile ("Presets");
 }
 
 Array<File> LeitnerProcessor::userPresets() const
