@@ -8,6 +8,10 @@ LeitnerProcessor::LeitnerProcessor() : AudioProcessor (buses())
     auto secs = [] (float v, int) { return v < 1.0f ? String (roundToInt (v * 1000.0f)) + " ms" : String (v, 2) + " s"; };
     auto pct  = [] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; };
     auto deg  = [] (float v, int) { return String (roundToInt (v)) + String::fromUTF8 ("\xc2\xb0"); };
+    // and back from the text a host shows (typed in, or read back: "40 %" is 0.4, "250 ms" 0.25 s)
+    auto number = [] (const String& t) { return t.retainCharacters ("0123456789.-+").getFloatValue(); };
+    auto fromSecs = [number] (const String& t) { return t.containsIgnoreCase ("ms") ? number (t) / 1000.0f : number (t); };
+    auto fromPct  = [number] (const String& t) { return number (t) / 100.0f; };
     using A = AudioParameterFloatAttributes;
     auto f = [this] (AudioParameterFloat*& slot, const char* id, const char* name, NormalisableRange<float> r, float def, A attr)
     {
@@ -17,7 +21,8 @@ LeitnerProcessor::LeitnerProcessor() : AudioProcessor (buses())
     auto skew = [] (float lo, float hi, float centre) { NormalisableRange<float> r (lo, hi); r.setSkewForCentre (centre); return r; };
 
     {
-        auto p = std::make_unique<AudioParameterChoice> (ParameterID { "spOrder", 1 }, "Ambisonic Order", StringArray { "3rd", "4th", "5th", "6th", "7th" }, 0);
+        // 7th order (64 channels) by default: on a track with fewer channels the highest order that fits comes out
+        auto p = std::make_unique<AudioParameterChoice> (ParameterID { "spOrder", 1 }, "Ambisonic Order", StringArray { "3rd", "4th", "5th", "6th", "7th" }, 4);
         order = p.get(); spaceParams.push_back (order); addParameter (p.release());
     }
     {
@@ -26,33 +31,34 @@ LeitnerProcessor::LeitnerProcessor() : AudioProcessor (buses())
         auto p = std::make_unique<AudioParameterChoice> (ParameterID { "spFigure", 1 }, "Figure", names, 0);
         figure = p.get(); spaceParams.push_back (figure); addParameter (p.release());
     }
-    f (seconds, "spSeconds", "Pass Time", skew (0.05f, 60.0f, 4.0f), 4.0f, A().withStringFromValueFunction (secs));
-    f (rest,    "spRest",    "Rest",     { 0.0f, 0.9f }, 0.0f, A().withStringFromValueFunction (pct));
-    f (size,    "spSize",    "Size",     { 0.1f, 1.0f }, 0.9f, A().withStringFromValueFunction (pct));
-    f (height,  "spHeight",  "Height",   { -1.0f, 1.0f }, 0.0f, A().withStringFromValueFunction ([] (float v, int) { return (v > 0.004f ? "+" : "") + String (roundToInt (v * 100.0f)) + " %"; }));
-    f (turn,    "spTurn",    "Turn",     { -180.0f, 180.0f }, 0.0f, A().withStringFromValueFunction (deg));
-    f (apart,   "spApart",   "Apart",    { 0.0f, 90.0f }, 30.0f, A().withStringFromValueFunction (deg));
-    f (counter, "spCounter", "Counter",  { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct));
+    f (seconds, "spSeconds", "Pass Time", skew (0.05f, 60.0f, 4.0f), 4.0f, A().withStringFromValueFunction (secs).withValueFromStringFunction (fromSecs));
+    f (rest,    "spRest",    "Rest",     { 0.0f, 0.9f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (size,    "spSize",    "Size",     { 0.1f, 1.0f }, 0.9f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (height,  "spHeight",  "Height",   { -1.0f, 1.0f }, 0.0f, A().withStringFromValueFunction ([] (float v, int) { return (v > 0.004f ? "+" : "") + String (roundToInt (v * 100.0f)) + " %"; }).withValueFromStringFunction (fromPct));
+    f (turn,    "spTurn",    "Turn",     { -180.0f, 180.0f }, 0.0f, A().withStringFromValueFunction (deg).withValueFromStringFunction (number));
+    f (apart,   "spApart",   "Apart",    { 0.0f, 90.0f }, 30.0f, A().withStringFromValueFunction (deg).withValueFromStringFunction (number));
+    f (counter, "spCounter", "Counter",  { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
     {
         auto p = std::make_unique<AudioParameterInt> (ParameterID { "spPoints", 1 }, "Points", 2, leitner::kMaxPoints, 8,
-                     AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v >= leitner::kMaxPoints ? String ("continuous") : String (v); }));
+                     AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v >= leitner::kMaxPoints ? String ("continuous") : String (v); })
+                                                       .withValueFromStringFunction ([] (const String& t) { return t.containsIgnoreCase ("cont") ? leitner::kMaxPoints : t.getIntValue(); }));
         points = p.get(); spaceParams.push_back (points); addParameter (p.release());
     }
-    f (legato,  "spLegato",  "Legato",   { 0.0f, 1.0f }, 0.5f, A().withStringFromValueFunction (pct));
-    f (swell,   "spSwell",   "Swell",    { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct));
-    f (lift,    "spLift",    "Lift",     { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct));
-    f (chance,  "spChance",  "Chance",   { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct));
-    f (walk,    "spWalk",    "Walk",     { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct));
-    f (scatter, "spScatter", "Scatter",  { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct));
+    f (legato,  "spLegato",  "Legato",   { 0.0f, 1.0f }, 0.5f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (swell,   "spSwell",   "Swell",    { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (lift,    "spLift",    "Lift",     { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (chance,  "spChance",  "Chance",   { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (walk,    "spWalk",    "Walk",     { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (scatter, "spScatter", "Scatter",  { 0.0f, 1.0f }, 0.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
     {
         StringArray names;
         for (int i = 0; i < leitner::kNumSieves; ++i) names.add (leitner::sieveNames()[i]);
         auto p = std::make_unique<AudioParameterChoice> (ParameterID { "spSieve", 1 }, "Sieve", names, 0);
         sieve = p.get(); spaceParams.push_back (sieve); addParameter (p.release());
     }
-    f (room,    "spRoom",    "Room",     { 0.0f, 1.0f }, 0.15f, A().withStringFromValueFunction (pct));
-    f (roomDecay, "spRoomDecay", "Room Decay", skew (0.3f, 20.0f, 3.0f), 3.0f, A().withStringFromValueFunction (secs));
-    f (level,   "spLevel",   "Level",    { 0.0f, 1.5f }, 1.0f, A().withStringFromValueFunction (pct));
+    f (room,    "spRoom",    "Room",     { 0.0f, 1.0f }, 0.15f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
+    f (roomDecay, "spRoomDecay", "Room Decay", skew (0.3f, 20.0f, 3.0f), 3.0f, A().withStringFromValueFunction (secs).withValueFromStringFunction (fromSecs));
+    f (level,   "spLevel",   "Level",    { 0.0f, 1.5f }, 1.0f, A().withStringFromValueFunction (pct).withValueFromStringFunction (fromPct));
     {
         auto p = std::make_unique<AudioParameterBool> (ParameterID { "spHold", 1 }, "Hold", false);
         hold = p.get(); spaceParams.push_back (hold); addParameter (p.release());
@@ -150,13 +156,14 @@ void LeitnerProcessor::randomize()
     set (roomDecay, 1.0f + 7.0f * r.nextFloat());
 }
 
-// Stereo in; out, Ambisonics. As an Audio Unit and in the desktop app 3rd order (16 channels) is
-// published; everywhere else up to 7th (64), so a track with that many has room for it. The order
-// setting says how many are used.
+// Stereo in; out, Ambisonics: 7th order (64 channels) is published everywhere (VST3, CLAP, LV2, the
+// desktop app) but in an Audio Unit, which starts at 3rd (16: Logic's Ambisonic tracks stop there) and
+// takes any order up to 7th that its host asks for. The order setting says how many are used; on a
+// track with fewer channels the highest order that fits comes out.
 AudioProcessor::BusesProperties LeitnerProcessor::buses()
 {
     const auto t = PluginHostType::getPluginLoadedAs();
-    const bool third = t == AudioProcessor::wrapperType_AudioUnit || t == AudioProcessor::wrapperType_Standalone;
+    const bool third = t == AudioProcessor::wrapperType_AudioUnit;
     return BusesProperties()
         .withInput  ("Input",  AudioChannelSet::stereo(), true)
         .withOutput ("Output", AudioChannelSet::ambisonic (third ? 3 : 7), true);

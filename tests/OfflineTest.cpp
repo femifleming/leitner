@@ -4,6 +4,7 @@
 #include "../Source/LeitnerEditor.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <chrono>
+#include <ctime>
 #include <cstdio>
 #include <set>
 
@@ -76,8 +77,8 @@ static leitner::Vec3 directionOf (const AudioBuffer<float>& a, int from, int len
     return { (float) (wx / ww), (float) (wy / ww), (float) (wz / ww) };
 }
 
-// LeitnerTest --render in.wav out.wav channels [index=value ...]: the processor run on a file as a host runs it
-// (parameters by their number, values 0..1), written as 32-bit float. What a host renders is compared with this.
+// LeitnerTest --render in.wav out.wav channels [index=value ...] [step=n]: the processor run on a file as a host runs
+// it (parameters by their number, values 0..1), written as 32-bit float, with the processor time it took. What a host renders is compared with this.
 static int renderFile (const StringArray& args)
 {
     AudioFormatManager fm; fm.registerBasicFormats();
@@ -87,6 +88,7 @@ static int renderFile (const StringArray& args)
     LeitnerProcessor p;
     for (int i = 3; i < args.size(); ++i)
     {
+        if (args[i].startsWith ("step=")) { p.space.controlStep = args[i].fromFirstOccurrenceOf ("=", false, false).getIntValue(); continue; }   // (32: as before 0.6)
         const int index = args[i].upToFirstOccurrenceOf ("=", false, false).getIntValue();
         if (isPositiveAndBelow (index, p.getParameters().size())) p.getParameters()[index]->setValueNotifyingHost (args[i].fromFirstOccurrenceOf ("=", false, false).getFloatValue());
     }
@@ -97,14 +99,17 @@ static int renderFile (const StringArray& args)
     AudioBuffer<float> src (2, total), all (channels, total), buf (jmax (2, channels), block);
     in->read (&src, 0, total, 0, true, true);
     MidiBuffer midi;
+    double busy = 0.0;
     for (int pos = 0; pos < total; pos += block)
     {
         const int n = jmin (block, total - pos);
+        const auto t0 = std::clock();   // (processor time: fair on a busy machine)
         AudioBuffer<float> view (buf.getArrayOfWritePointers(), jmax (2, channels), n);
         view.clear();
         for (int c = 0; c < 2; ++c) view.copyFrom (c, 0, src, c, pos, n);
         AudioBuffer<float> io (view.getArrayOfWritePointers(), channels == 1 ? 2 : channels, n);   // (a host hands it as many channels as the wider side)
         p.processBlock (io, midi);
+        busy += (double) (std::clock() - t0) / CLOCKS_PER_SEC;
         for (int c = 0; c < channels; ++c) all.copyFrom (c, pos, io, c, 0, n);
     }
     File (args[1]).deleteFile();
@@ -112,7 +117,8 @@ static int renderFile (const StringArray& args)
     auto w = WavAudioFormat().createWriterFor (os, AudioFormatWriterOptions().withSampleRate (in->sampleRate).withNumChannels (channels).withBitsPerSample (32));
     if (w == nullptr) return 2;
     w->writeFromAudioSampleBuffer (all, 0, total);
-    std::printf ("%d channels, %d samples, order %d out\n", channels, total, p.orderNow.load());
+    std::printf ("%d channels, %d samples, order %d out, processing %.2f %% of one core\n", channels, total, p.orderNow.load(),
+                 100.0 * busy / ((double) total / in->sampleRate));
     return 0;
 }
 
@@ -248,6 +254,24 @@ int main (int argc, char** argv)
         }
         check (ok && slowest > 3.0 && peak < 2.0f, String::formatted ("all %d figures at 7th order with the room: finite, peak %.2f, slowest %.1fx realtime", (int) leitner::numFigures, peak, slowest));
     }
+    {   // the lines' positions are worked out every 8 samples (until 0.5: every 32) and the gains ramped in between:
+        // how far that is from working them out at every sample, for a fast continuous circle at 7th order
+        auto at = [] (int step) {
+            LeitnerProcessor p; dry (p);
+            setP (p.order, 4.0f); setP (p.figure, (float) leitner::fgCircle); setP (p.seconds, 0.05f); setP (p.points, (float) leitner::kMaxPoints);
+            p.space.controlStep = step;
+            return run (p, 1.0, true, true);
+        };
+        const auto ref = at (1), old32 = at (32), now8 = at (leitner::kBlock);
+        auto err = [&ref] (const AudioBuffer<float>& a) {
+            double e = 0, r = 0;
+            for (int c = 0; c < 64; ++c)
+                for (int i = 0; i < a.getNumSamples(); ++i) { const double d = a.getSample (c, i) - ref.getSample (c, i); e += d * d; r += (double) ref.getSample (c, i) * ref.getSample (c, i); }
+            return 10.0 * std::log10 (std::max (1.0e-30, e / std::max (1.0e-30, r)));
+        };
+        const double e32 = err (old32), e8 = err (now8);
+        check (e8 < e32 - 10.0 && e8 < -60.0, String::formatted ("a fast circle at 7th order, against every sample: %.1f dB off at every 32 samples (0.5), %.1f dB at every %d (now)", e32, e8, leitner::kBlock));
+    }
     {   // the programs: every one sounds and stays finite; a program keeps the order; your own presets; old sessions
         bool ok = true; String quiet;
         LeitnerProcessor names;
@@ -370,7 +394,7 @@ int main (int argc, char** argv)
     }
     {   // what a host sees: the same 21 parameters, by the same names, in the same order, with the same ranges and defaults
         struct Want { const char* id; float lo, hi, def; int steps; };
-        const Want want[] = { { "spOrder", 0, 4, 0, 5 }, { "spFigure", 0, 14, 0, 15 }, { "spSeconds", 0.05f, 60, 4, 0 }, { "spRest", 0, 0.9f, 0, 0 }, { "spSize", 0.1f, 1, 0.9f, 0 },
+        const Want want[] = { { "spOrder", 0, 4, 4, 5 }, { "spFigure", 0, 14, 0, 15 }, { "spSeconds", 0.05f, 60, 4, 0 }, { "spRest", 0, 0.9f, 0, 0 }, { "spSize", 0.1f, 1, 0.9f, 0 },
                               { "spHeight", -1, 1, 0, 0 }, { "spTurn", -180, 180, 0, 0 }, { "spApart", 0, 90, 30, 0 }, { "spCounter", 0, 1, 0, 0 }, { "spPoints", 2, 33, 8, 32 },
                               { "spLegato", 0, 1, 0.5f, 0 }, { "spSwell", 0, 1, 0, 0 }, { "spLift", 0, 1, 0, 0 }, { "spChance", 0, 1, 0, 0 }, { "spWalk", 0, 1, 0, 0 },
                               { "spScatter", 0, 1, 0, 0 }, { "spSieve", 0, 4, 0, 5 }, { "spRoom", 0, 1, 0.15f, 0 }, { "spRoomDecay", 0.3f, 20, 3, 0 }, { "spLevel", 0, 1.5f, 1, 0 },

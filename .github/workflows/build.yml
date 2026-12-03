@@ -48,22 +48,39 @@ jobs:
           cmake -B build $GEN -DCMAKE_BUILD_TYPE=Release -DLEITNER_BUILD_TESTS=ON -DLEITNER_COPY_AFTER_BUILD=OFF
 
       - name: Build
-        run: cmake --build build --config Release --target Leitner_All LeitnerTest --parallel 4
+        run: cmake --build build --config Release --target Leitner_All Leitner_CLAP LeitnerTest --parallel 4
 
       - name: Test (macOS)
         if: runner.os == 'macOS'
         run: ./build/LeitnerTest_artefacts/Release/LeitnerTest "$RUNNER_TEMP/shots"
+
+      - name: CLAP validator
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$RUNNER_OS" in
+            macOS) asset=macos-universal ;; Windows) asset=windows ;; Linux) asset=ubuntu-22.04 ;;
+          esac
+          mkdir -p cv && cd cv
+          gh release download 0.4.1 -R free-audio/clap-validator -p "*-$asset.zip"
+          unzip -q -o *.zip
+          for t in *.tar.gz; do [ -e "$t" ] && tar xzf "$t"; done
+          cd ..
+          CV="$(find cv -type f \( -name clap-validator -o -name clap-validator.exe \) | head -n 1)"; chmod +x "$CV"
+          "$CV" validate --only-failed "$(find build -path '*_artefacts*' -name 'Leitner.clap' | head -n 1)"
 
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
           A=build/Leitner_artefacts/Release
           mkdir -p dist/Leitner
-          cp -R "$A/Standalone/Leitner.app" "$A/AU/Leitner.component" "$A/VST3/Leitner.vst3" dist/Leitner/
+          cp -R "$A/Standalone/Leitner.app" "$A/AU/Leitner.component" "$A/VST3/Leitner.vst3" "$A/CLAP/Leitner.clap" dist/Leitner/
           # ad-hoc signatures (not notarised: the Homebrew cask clears the quarantine)
           codesign --force --deep -s - dist/Leitner/Leitner.app
           codesign --force --deep -s - dist/Leitner/Leitner.component
           codesign --force --deep -s - dist/Leitner/Leitner.vst3
+          codesign --force --deep -s - dist/Leitner/Leitner.clap
           cp README.md LICENSE "docs/manual/Leitner Manual.pdf" dist/Leitner/
           cd dist && ditto -c -k --keepParent Leitner "${{ matrix.package }}"
 
@@ -74,6 +91,7 @@ jobs:
           $A = "build/Leitner_artefacts/Release"
           New-Item -ItemType Directory -Force "dist/Leitner" | Out-Null
           Copy-Item -Recurse "$A/VST3/Leitner.vst3" "dist/Leitner/"
+          Copy-Item "$A/CLAP/Leitner.clap" "dist/Leitner/"
           Copy-Item "$A/Standalone/Leitner.exe" "dist/Leitner/"
           Copy-Item README.md, LICENSE, "docs/manual/Leitner Manual.pdf" "dist/Leitner/"
           Compress-Archive -Path "dist/Leitner" -DestinationPath "dist/${{ matrix.package }}"
@@ -83,7 +101,7 @@ jobs:
         run: |
           A=build/Leitner_artefacts/Release
           mkdir -p dist/Leitner
-          cp -R "$A/VST3/Leitner.vst3" "$A/LV2/Leitner.lv2" dist/Leitner/
+          cp -R "$A/VST3/Leitner.vst3" "$A/LV2/Leitner.lv2" "$A/CLAP/Leitner.clap" dist/Leitner/
           cp "$A/Standalone/Leitner" dist/Leitner/
           cp Resources/icon_1024.png dist/Leitner/leitner.png
           cp README.md LICENSE "docs/manual/Leitner Manual.pdf" dist/Leitner/

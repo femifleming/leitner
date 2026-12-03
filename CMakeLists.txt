@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS")
 
-project(Leitner VERSION 0.5.0 LANGUAGES C CXX)
+project(Leitner VERSION 0.6.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -30,7 +30,7 @@ else()
 endif()
 
 juce_add_plugin(Leitner
-    VERSION 0.5.0
+    VERSION 0.6.0
     COMPANY_NAME "Leitner"
     COMPANY_WEBSITE "https://github.com/femifleming/Leitner"
     BUNDLE_ID "com.leitner.leitner"
@@ -49,6 +49,10 @@ juce_add_plugin(Leitner
     AU_MAIN_TYPE kAudioUnitType_Effect
     VST3_CATEGORIES Fx Spatial
     COPY_PLUGIN_AFTER_BUILD ${LEITNER_COPY_AFTER_BUILD})
+
+# CLAP (all three systems), through clap-juce-extensions: see cmake/Clap.cmake
+include(cmake/Clap.cmake)
+clap_add(Leitner "com.leitner.leitner" audio-effect ambisonic)
 
 # the faltung faces: lowercase Inter and IBM Plex Mono (SIL Open Font License, Resources/fonts)
 juce_add_binary_data(LeitnerData HEADER_NAME LeitnerData.h NAMESPACE LeitnerData SOURCES

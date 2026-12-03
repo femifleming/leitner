@@ -47,3 +47,11 @@ Every request typed while Leitner was designed and built with Claude Code, in or
 > remove the old project name from everything on this computer and on github, it was an old name for something, i dont want it to show up next to plugins or anywhere on here or github, everything has its own name now, remove that title from things.
 
 (Each plug-in now lists under its own maker name in hosts; bundle IDs, LV2 URIs, preset/last-patch folders, docs and code follow. The hidden 4-letter manufacturer code is unchanged, so saved sessions still open.)
+
+## 2026-12-03
+
+> 2026-12-03: spatial plug-ins at high resolution (highest Ambisonic order by default + higher-quality processing) and a CLAP build
+
+> 2026-12-03: no VST2 builds any more
+
+(0.6.0: 7th order by default, the lines' positions every 8 samples, a CLAP build on macOS, Windows and Linux. Leitner never had a VST2 build, so nothing was removed.)

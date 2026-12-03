@@ -39,7 +39,7 @@ using fp::ambi::Vec3;
 using fp::ambi::Coefs;
 using fp::ambi::kCh;
 constexpr float kPi = 3.14159265f;
-constexpr int kBlock = 32;
+constexpr int kBlock = 8;        // samples per new position of the lines (their gains are ramped sample by sample in between)
 constexpr int kMaxPoints = 33;   // (33: no raster, the line is continuous)
 
 // The figures. The first eleven are after things Leitner built or drew, the last three after Xenakis
@@ -385,18 +385,20 @@ public:
         reverb.setDecay (p.roomDecay);
 
         const float* in[2] = { inL, inR };
-        for (int off = 0; off < n; off += kBlock)
+        const int step = std::clamp (controlStep, 1, 256);
+        for (int off = 0; off < n; off += step)
         {
-            const int m = std::min (kBlock, n - off);
+            const int m = std::min (step, n - off);
             if (! p.hold)
             {
                 phase += (double) m / (sr * std::max (0.05, (double) p.seconds) * (double) length);
                 if (phase >= 1.0) { phase -= std::floor (phase); nextPass (p); }
             }
-            // the walk glides to where chance sent it (about a fifth of a second)
+            // the walk glides to where chance sent it (about a fifth of a second: 0.4 % every 32 samples, whatever the step)
             if (p.walk <= 0.0f) turnTarget = heightTarget = 0.0f;
-            st.dTurn += 0.004f * (turnTarget - st.dTurn);
-            st.dHeight += 0.004f * (heightTarget - st.dHeight);
+            const float glide = m == 32 ? 0.004f : 1.0f - std::pow (0.996f, (float) m / 32.0f);
+            st.dTurn += glide * (turnTarget - st.dTurn);
+            st.dHeight += glide * (heightTarget - st.dHeight);
             phaseView.store ((float) phase, std::memory_order_relaxed);
             passView.store (st.pass, std::memory_order_relaxed);
             dTurnView.store (st.dTurn, std::memory_order_relaxed); dHeightView.store (st.dHeight, std::memory_order_relaxed);
@@ -421,7 +423,7 @@ public:
                     L.g[(size_t) c] = target[(size_t) c];
                 }
                 for (int i = 0; i < m; ++i) pk = std::max (pk, std::abs (x[i]));
-                L.level = std::max (pk * lvl, L.level * 0.92f);
+                L.level = std::max (pk * lvl, L.level * (m == 32 ? 0.92f : std::pow (0.92f, (float) m / 32.0f)));
                 view[li].level.store (L.level, std::memory_order_relaxed);
             }
             first = false;
@@ -550,6 +552,9 @@ private:
         v.ga.store (ga, std::memory_order_relaxed); v.gb.store (gb, std::memory_order_relaxed);
     }
 
+public:
+    int controlStep = kBlock;   // (the tests set 1, every sample, as a reference)
+private:
     double sr = 48000.0, phase = 0.0;
     Line lines[2];
     State st;

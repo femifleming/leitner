@@ -14,13 +14,15 @@ It is an **encoder**: stereo (or mono) goes in, Ambisonics come out (ACN channel
 
 | Order | Channels |
 | --- | --- |
-| 3rd (default) | 16 |
+| 3rd | 16 |
 | 4th | 25 |
 | 5th | 36 |
 | 6th | 49 |
-| 7th | 64 |
+| 7th (default) | 64 |
 
-AU, VST3 and app on macOS; VST3 and app on Windows; VST3, LV2 and app on Linux.
+Since 0.6 it runs at its highest resolution by default: **7th order**, with the lines' positions worked out every 8 samples (before: every 32) and every channel's gain glided sample by sample in between. On a track with fewer channels the highest order that fits comes out by itself (the VST3 and CLAP publish 64 channels; a narrower track takes the first of them, which are the lower orders, complete). The Audio Unit starts at 3rd order, as far as Logic's Ambisonic tracks go. Cost: about 5 % of one core at 7th order with the room on (Apple silicon; 0.5 at its 3rd-order default: about 2.4 %).
+
+CLAP, AU, VST3 and app on macOS; CLAP, VST3 and app on Windows; CLAP, VST3, LV2 and app on Linux.
 
 ## Install
 
@@ -36,8 +38,8 @@ Or download `Leitner-macOS.zip`, `Leitner-Windows.zip` or `Leitner-Linux.tar.gz`
 
 ## Routing it to a decoder
 
-1. Put Leitner on a track and give the track as many channels as the order needs (in REAPER: the track's **Route** button, *Track channels*).
-2. Pick the same order in Leitner (**order**, under the room).
+1. Put Leitner on a track and give the track as many channels as the order needs (in REAPER: the track's **Route** button, *Track channels*: 64 for 7th order).
+2. Leitner sends 7th order unless you choose less (**order**, under the room).
 3. After it, add a decoder at that order with SN3D normalisation, such as the IEM **AllRADecoder** for loudspeakers or **BinauralDecoder** for headphones.
 
 On a track with too few channels for the order you picked, the highest order that fits comes out, and the line under the title says which. On a plain stereo track only a left-right fold of the scene comes out, for checking.
@@ -120,14 +122,16 @@ Size, height, turn, apart, the mirror image, the raster and all of Xenakis's cha
 git clone --recursive https://github.com/femifleming/leitner.git
 cd Leitner
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Leitner_All
+cmake --build build --config Release --target Leitner_All Leitner_CLAP
 ```
 
-`-DLEITNER_BUILD_TESTS=ON` adds `LeitnerTest`, which checks the harmonics, the encoded directions, the mirror image, the raster, the sieves, chance, every order, that the sound passes unchanged, the programs, presets and old sessions, your own drawn figure (the sound follows it, it is saved, freehand strokes are thinned), that a host sees the same parameters as before and a new instance opens at its defaults, works the window's controls with the mouse, and takes pictures of the window, whole and in parts (`python3 docs/manual/make.py` makes the manual from them). `LeitnerTest --render in.wav out.wav channels` runs the processor on a file. On Linux, install JUCE's usual dependencies first (ALSA, FreeType, fontconfig, X11, OpenGL; see the build workflow).
+The CLAP comes from [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) (a submodule in `third_party/`, pinned to a commit), patched while CMake configures so that the 64-channel output is a CLAP Ambisonic port (ACN / SN3D); see `cmake/Clap.cmake`.
+
+`-DLEITNER_BUILD_TESTS=ON` adds `LeitnerTest`, which checks the harmonics, the encoded directions, the mirror image, the raster, the sieves, chance, every order, that the sound passes unchanged, the programs, presets and old sessions, your own drawn figure (the sound follows it, it is saved, freehand strokes are thinned), that a host sees the same parameters as before and a new instance opens at its defaults, works the window's controls with the mouse, and takes pictures of the window, whole and in parts (`python3 docs/manual/make.py` makes the manual from them). `LeitnerTest --render in.wav out.wav channels [index=value ...]` runs the processor on a file and prints the processor time it took. On Linux, install JUCE's usual dependencies first (ALSA, FreeType, fontconfig, X11, OpenGL; see the build workflow).
 
 ## History
 
-Leitner began in 2026 inside [Cloudfin](https://github.com/femifleming/faltung/tree/main/cloudfin) as Cloudfin's effects followed by a spatial stage (0.1, 0.2). In 0.3 it became a spatialization plug-in only, in its own repository: the effects, and a pulse layer after Mark Fell, Gábor Lázár and Kindohm, were taken out, keeping what belongs to the world of Leitner and Xenakis. Sessions and presets from 0.2 open with their space. 0.4 added a fifteenth figure, your own, drawn in three dimensions; sessions from 0.2 and 0.3 open on the figure they had (a host's automation of *figure* made with 0.3 may point one figure along). 0.5 changed how it looks and nothing else: the typed sheets after Leitner's 1969 Soundcube drawings became the faltung look on the same cream paper, with the same parameters, programs, presets and sessions. One fix came with it: as a VST3 in REAPER on a track of more than two channels, 0.4 was given a stereo input and output and played only the stereo fold; 0.5 takes the track's width, so every Ambisonic channel comes out.
+Leitner began in 2026 inside [Cloudfin](https://github.com/femifleming/faltung/tree/main/cloudfin) as Cloudfin's effects followed by a spatial stage (0.1, 0.2). In 0.3 it became a spatialization plug-in only, in its own repository: the effects, and a pulse layer after Mark Fell, Gábor Lázár and Kindohm, were taken out, keeping what belongs to the world of Leitner and Xenakis. Sessions and presets from 0.2 open with their space. 0.4 added a fifteenth figure, your own, drawn in three dimensions; sessions from 0.2 and 0.3 open on the figure they had (a host's automation of *figure* made with 0.3 may point one figure along). 0.5 changed how it looks and nothing else: the typed sheets after Leitner's 1969 Soundcube drawings became the faltung look on the same cream paper, with the same parameters, programs, presets and sessions. One fix came with it: as a VST3 in REAPER on a track of more than two channels, 0.4 was given a stereo input and output and played only the stereo fold; 0.5 takes the track's width, so every Ambisonic channel comes out. 0.6 made the highest resolution the default: 7th order (64 channels) instead of 3rd, the lines' positions every 8 samples instead of every 32, and a CLAP build; sessions saved with an order keep it.
 
 ## Credits and notes
 

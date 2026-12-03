@@ -38,7 +38,7 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <p class="sub">a sound space <span class="x">&middot;</span> ein ton-raum</p>
 <p>A spatialization plug-in after Bernhard Leitner and Iannis Xenakis: an Ambisonics encoder, 3rd to 7th order</p>
 <img src="../front.jpg">
-<p class="foot">manual <span class="x">&middot;</span> handbuch <span class="x">&middot;</span> version 0.5</p>
+<p class="foot">manual <span class="x">&middot;</span> handbuch <span class="x">&middot;</span> version 0.6</p>
 </div>
 
 <section>
@@ -61,16 +61,17 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <h2 style="margin-top:14mm">1. What Leitner is</h2>
 <p>Leitner is a spatialization plug-in. It does one thing: it takes the sound you give it and sends it through a room round the listener as two <b>lines of sound</b>, after the Ton-Raum work of Bernhard Leitner, with the chance, random walks, clouds of points and sieves of Iannis Xenakis. The sound itself is not changed: Leitner only says <i>where</i> it is. (Leitner called this the space program, kept apart from the sound program; here the sound program is whatever you put on the track before it.)</p>
 <p>It is an <b>encoder</b>. Stereo (or mono) goes in; Ambisonics come out, in ACN channel order with SN3D normalisation (the AmbiX format that the IEM and SPARTA plug-ins use). It decodes nothing itself: you route it to a decoder for your loudspeakers or headphones.</p>
-<p>Channels out: <b>16</b> at 3rd order (the default), <b>25</b> at 4th, <b>36</b> at 5th, <b>49</b> at 6th and <b>64</b> at 7th.</p>
+<p>Channels out: <b>64</b> at 7th order (the default), <b>49</b> at 6th, <b>36</b> at 5th, <b>25</b> at 4th and <b>16</b> at 3rd.</p>
+<div class="box">Since 0.6 Leitner works at the highest resolution it has by default: 7th order, and the positions of the lines are worked out every 8 samples (before, every 32), the gains of every channel glided sample by sample in between, so fast figures move as smoothly as slow ones. It costs little: about 5 % of one core at 7th order with the room on. On a track with fewer channels the highest order that fits comes out, so nothing has to be set for it. It is also a <b>CLAP</b> plug-in now.</div>
 <div class="box">Version 0.5 is the same instrument in a new look: the look of the faltung plug-ins, on Leitner's own cream paper. Nothing it does has changed. Sessions, presets and automation made with 0.4 open as they were.</div>
 <h2 style="margin-top:8mm">2. Installing it, and routing it to a decoder</h2>
-<p><b>macOS:</b> copy <b>Leitner.vst3</b> to <i>~/Library/Audio/Plug-Ins/VST3</i> and <b>Leitner.component</b> (Audio Unit) to <i>~/Library/Audio/Plug-Ins/Components</i>, or install all of it with Homebrew: <i>brew install --cask femifleming/tap/leitner</i>. <b>Windows:</b> copy <b>Leitner.vst3</b> to <i>C:\Program Files\Common Files\VST3</i>. <b>Linux:</b> copy <b>Leitner.vst3</b> to <i>~/.vst3</i> and <b>Leitner.lv2</b> to <i>~/.lv2</i>. Then rescan plug-ins in your DAW; it appears under <b>Leitner</b>. (Building it yourself on macOS or Windows puts the plug-ins in place for you.)</p>
+<p><b>macOS:</b> copy <b>Leitner.vst3</b> to <i>~/Library/Audio/Plug-Ins/VST3</i> and <b>Leitner.component</b> (Audio Unit) to <i>~/Library/Audio/Plug-Ins/Components</i> and <b>Leitner.clap</b> to <i>~/Library/Audio/Plug-Ins/CLAP</i>, or install all of it with Homebrew: <i>brew install --cask femifleming/tap/leitner</i>. <b>Windows:</b> copy <b>Leitner.vst3</b> to <i>C:\Program Files\Common Files\VST3</i> and <b>Leitner.clap</b> to <i>C:\Program Files\Common Files\CLAP</i>. <b>Linux:</b> copy <b>Leitner.vst3</b> to <i>~/.vst3</i> <b>Leitner.lv2</b> to <i>~/.lv2</i> and <b>Leitner.clap</b> to <i>~/.clap</i>. Then rescan plug-ins in your DAW; it appears under <b>Leitner</b>. (Building it yourself on macOS or Windows puts the plug-ins in place for you.)</p>
 <ol>
 <li>Put Leitner on a track and give the track as many channels as the order needs. In REAPER: the track's <b>Route</b> button, <i>Track channels</i>: 16 for 3rd order, 36 for 5th, 64 for 7th.</li>
-<li>Set the same order in Leitner: <b>order</b>, at the right-hand end of the line under the strips.</li>
+<li>Leitner sends 7th order unless you choose less: <b>order</b>, at the right-hand end of the line under the strips. On a narrower track the highest order that fits comes out by itself.</li>
 <li>After it on the track, add a decoder of that order with SN3D normalisation. For loudspeakers, the IEM <b>AllRADecoder</b>; for headphones, the IEM <b>BinauralDecoder</b>.</li>
 </ol>
-<div class="box">The line under the title always says what is really coming out. On a track with too few channels for the order you picked, the highest order that fits comes out. On a plain stereo track only a left-right fold of the scene comes out, for checking that sound is passing. As an Audio Unit, Leitner offers 3rd order only (16 channels): use the VST3 for 4th to 7th.</div>
+<div class="box">The line under the title always says what is really coming out. On a track with too few channels for the order you picked, the highest order that fits comes out. On a plain stereo track only a left-right fold of the scene comes out, for checking that sound is passing. As an Audio Unit, Leitner starts at 3rd order (16 channels, as far as Logic's Ambisonic tracks go): use the VST3 or the CLAP for 4th to 7th. The VST3 and the CLAP offer 64 channels; a host whose tracks have fewer simply takes the first of them, which are the lower orders, complete.</div>
 </section>
 
 <section>
@@ -143,7 +144,7 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <tr><td>level</td><td>the output level of the whole scene.</td></tr>
 <tr><td>hold the lines still</td><td>stops both lines where they are.</td></tr>
 <tr><td>draw your own figure</td><td>goes to the fifteenth figure, your own drawing (chapter 7), and back to the figure you came from.</td></tr>
-<tr><td>order</td><td>the Ambisonic order, 3rd to 7th.</td></tr>
+<tr><td>order</td><td>the Ambisonic order, 3rd to 7th (7th by default).</td></tr>
 </table>
 <h3>First column: the line in time</h3>
 <table>
@@ -300,7 +301,7 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <table>
 <tr><td>I only hear plain stereo</td><td>The track has two channels. Give it 16 or more and put a decoder after Leitner. The line under the title says what is coming out.</td></tr>
 <tr><td>It sounds phasey or hollow</td><td>The decoder is not set to the same order, or expects a different normalisation. Use SN3D (AmbiX) and match the order.</td></tr>
-<tr><td>I asked for 7th order and get 3rd</td><td>The track has fewer than 64 channels, or you are using the Audio Unit (3rd order only). Use the VST3 on a 64-channel track.</td></tr>
+<tr><td>I asked for 7th order and get 3rd</td><td>The track has fewer than 64 channels, or you are using the Audio Unit (3rd order). Use the VST3 or the CLAP on a 64-channel track.</td></tr>
 <tr><td>The two lines sound like one</td><td><i>apart</i> is at 0, or the input is mono. Mono input puts the same sound on both lines; turn <i>counter</i> up to separate them in time.</td></tr>
 <tr><td>Clicks as the line moves</td><td><i>legato</i> at 0 switches hard on purpose. Turn it up.</td></tr>
 <tr><td>Scatter does nothing</td><td><i>points</i> is at continuous. Scatter moves the raster's loudspeakers, so it needs a raster.</td></tr>
@@ -309,7 +310,7 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <tr><td>The level dips on loud passages</td><td>Leitner has a ceiling on its output: if the scene would pass full scale, every channel is turned down together for a moment. Lower <i>level</i>, or the level going in.</td></tr>
 <tr><td>Where are the effects?</td><td>Since 0.3 Leitner is a spatializer only: the effects it carried from Cloudfin (and the pulses) are gone. Put any effect on the track before Leitner, or use Cloudfin itself.</td></tr>
 <tr><td>It looks different</td><td>0.5 is drawn in the faltung look. Everything is still there: the three sheets are the three pictures, the two facing columns are four, the figures are also a row of strips, and the program button is the name at the top left.</td></tr>
-<tr><td>High CPU</td><td>7th order with the room on is the heaviest setting. Lower the order, or turn <i>room</i> to 0.</td></tr>
+<tr><td>High CPU</td><td>7th order (the default) with the room on is the heaviest setting, about 5 % of one core. Lower the order, or turn <i>room</i> to 0.</td></tr>
 </table>
 </section>
 
@@ -317,7 +318,7 @@ i{font-style:normal;font-family:Plex;font-size:8.9pt}
 <h2>12. Every parameter <span class="de">&middot; Alle Parameter</span></h2>
 <h3>The space</h3>
 <table><tr><th>Name</th><th>Range</th><th>Default</th></tr>
-<tr><td>order</td><td>3rd, 4th, 5th, 6th, 7th</td><td>3rd</td></tr>
+<tr><td>order</td><td>3rd, 4th, 5th, 6th, 7th</td><td>7th</td></tr>
 <tr><td>figure</td><td>the fourteen figures, and your own drawing</td><td>Ton-Linie</td></tr>
 <tr><td>pass</td><td>50 ms to 60 s</td><td>4 s</td></tr>
 <tr><td>rest</td><td>0 to 90 %</td><td>0 %</td></tr>

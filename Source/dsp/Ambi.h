@@ -363,7 +363,7 @@ private:
     // a shelf (RBJ cookbook), 'gain' the linear gain of the shelved band
     static void shelf (Biquad& f, double sr, double hz, double q, double gain, bool low)
     {
-        const double A = std::sqrt (std::max (1.0e-6, gain)), w = kTwoPi * hz / sr, cw = std::cos (w), al = std::sin (w) / (2.0 * q), sa = 2.0 * std::sqrt (A) * al;
+        const double A = std::sqrt (std::max (1.0e-6, gain)), w = kTwoPi * std::min (hz, 0.45 * sr) / sr, cw = std::cos (w), al = std::sin (w) / (2.0 * q), sa = 2.0 * std::sqrt (A) * al;
         if (low) f.set (A * ((A + 1) - (A - 1) * cw + sa), 2 * A * ((A - 1) - (A + 1) * cw), A * ((A + 1) - (A - 1) * cw - sa),
                          (A + 1) + (A - 1) * cw + sa, -2 * ((A - 1) + (A + 1) * cw), (A + 1) + (A - 1) * cw - sa);
         else     f.set (A * ((A + 1) + (A - 1) * cw + sa), -2 * A * ((A - 1) + (A + 1) * cw), A * ((A + 1) + (A - 1) * cw - sa),
